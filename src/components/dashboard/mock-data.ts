@@ -29,14 +29,31 @@ export type JobType =
   | "Contract"
   | "Internship";
 
+export type WorkArrangement = "On-site" | "Hybrid" | "Remote";
+export type PayPeriod = "hourly" | "monthly" | "yearly";
+
 export type ApplicationRecord = {
   id: string;
   company: string;
   jobTitle: string;
   jobType: JobType;
   location: string;
+  workArrangement: WorkArrangement;
   status: ApplicationStatus;
   dateApplied: string;
+  jobUrl: string;
+  salaryAmount: string;
+  salaryCurrency: string;
+  payPeriod: PayPeriod | "";
+  jobDescription: string;
+  recruiterName: string;
+  recruiterEmail: string;
+  cvVersion: string;
+  notes: string;
+  nextAction: string;
+  followUpDate: string;
+  lastContactDate: string;
+  interviewDate: string;
 };
 
 export type Kpi = {
@@ -119,8 +136,22 @@ export const applicationRecords: ApplicationRecord[] = [
     jobTitle: "Senior AI Software Engineer",
     jobType: "Full-time",
     location: "Walldorf",
+    workArrangement: "Hybrid",
     status: "Interview",
     dateApplied: "2026-10-10",
+    jobUrl: "",
+    salaryAmount: "",
+    salaryCurrency: "EUR",
+    payPeriod: "",
+    jobDescription: "",
+    recruiterName: "",
+    recruiterEmail: "",
+    cvVersion: "",
+    notes: "",
+    nextAction: "",
+    followUpDate: "",
+    lastContactDate: "",
+    interviewDate: "",
   },
   {
     id: "app-2",
@@ -128,8 +159,22 @@ export const applicationRecords: ApplicationRecord[] = [
     jobTitle: "Machine Learning Engineer",
     jobType: "Full-time",
     location: "Munich",
+    workArrangement: "Hybrid",
     status: "Applied",
     dateApplied: "2026-10-08",
+    jobUrl: "",
+    salaryAmount: "",
+    salaryCurrency: "EUR",
+    payPeriod: "",
+    jobDescription: "",
+    recruiterName: "",
+    recruiterEmail: "",
+    cvVersion: "",
+    notes: "",
+    nextAction: "",
+    followUpDate: "",
+    lastContactDate: "",
+    interviewDate: "",
   },
   {
     id: "app-3",
@@ -137,8 +182,22 @@ export const applicationRecords: ApplicationRecord[] = [
     jobTitle: "AI Platform Engineer",
     jobType: "Full-time",
     location: "Heidelberg",
+    workArrangement: "On-site",
     status: "Assessment",
     dateApplied: "2026-10-05",
+    jobUrl: "",
+    salaryAmount: "",
+    salaryCurrency: "EUR",
+    payPeriod: "",
+    jobDescription: "",
+    recruiterName: "",
+    recruiterEmail: "",
+    cvVersion: "",
+    notes: "",
+    nextAction: "",
+    followUpDate: "",
+    lastContactDate: "",
+    interviewDate: "",
   },
   {
     id: "app-4",
@@ -146,8 +205,22 @@ export const applicationRecords: ApplicationRecord[] = [
     jobTitle: "Software Engineer - Industrial AI",
     jobType: "Full-time",
     location: "Berlin",
+    workArrangement: "Remote",
     status: "Offer",
     dateApplied: "2026-09-28",
+    jobUrl: "",
+    salaryAmount: "",
+    salaryCurrency: "EUR",
+    payPeriod: "",
+    jobDescription: "",
+    recruiterName: "",
+    recruiterEmail: "",
+    cvVersion: "",
+    notes: "",
+    nextAction: "",
+    followUpDate: "",
+    lastContactDate: "",
+    interviewDate: "",
   },
   {
     id: "app-5",
@@ -155,8 +228,22 @@ export const applicationRecords: ApplicationRecord[] = [
     jobTitle: "Frontend Software Engineer",
     jobType: "Full-time",
     location: "Berlin",
+    workArrangement: "Hybrid",
     status: "Saved / Interested",
     dateApplied: "",
+    jobUrl: "",
+    salaryAmount: "",
+    salaryCurrency: "EUR",
+    payPeriod: "",
+    jobDescription: "",
+    recruiterName: "",
+    recruiterEmail: "",
+    cvVersion: "",
+    notes: "",
+    nextAction: "",
+    followUpDate: "",
+    lastContactDate: "",
+    interviewDate: "",
   },
   {
     id: "app-6",
@@ -164,8 +251,22 @@ export const applicationRecords: ApplicationRecord[] = [
     jobTitle: "Backend Engineer, Data Platform",
     jobType: "Contract",
     location: "Berlin",
+    workArrangement: "Remote",
     status: "Rejected",
     dateApplied: "2026-09-18",
+    jobUrl: "",
+    salaryAmount: "",
+    salaryCurrency: "EUR",
+    payPeriod: "",
+    jobDescription: "",
+    recruiterName: "",
+    recruiterEmail: "",
+    cvVersion: "",
+    notes: "",
+    nextAction: "",
+    followUpDate: "",
+    lastContactDate: "",
+    interviewDate: "",
   },
   {
     id: "app-7",
@@ -173,8 +274,22 @@ export const applicationRecords: ApplicationRecord[] = [
     jobTitle: "AI Research Intern",
     jobType: "Internship",
     location: "Stuttgart",
+    workArrangement: "On-site",
     status: "Applied",
     dateApplied: "2026-09-12",
+    jobUrl: "",
+    salaryAmount: "",
+    salaryCurrency: "EUR",
+    payPeriod: "",
+    jobDescription: "",
+    recruiterName: "",
+    recruiterEmail: "",
+    cvVersion: "",
+    notes: "",
+    nextAction: "",
+    followUpDate: "",
+    lastContactDate: "",
+    interviewDate: "",
   },
   {
     id: "app-8",
@@ -182,7 +297,21 @@ export const applicationRecords: ApplicationRecord[] = [
     jobTitle: "Senior Product Engineer",
     jobType: "Full-time",
     location: "Munich",
+    workArrangement: "Hybrid",
     status: "Withdrawn",
     dateApplied: "2026-09-04",
+    jobUrl: "",
+    salaryAmount: "",
+    salaryCurrency: "EUR",
+    payPeriod: "",
+    jobDescription: "",
+    recruiterName: "",
+    recruiterEmail: "",
+    cvVersion: "",
+    notes: "",
+    nextAction: "",
+    followUpDate: "",
+    lastContactDate: "",
+    interviewDate: "",
   },
 ];

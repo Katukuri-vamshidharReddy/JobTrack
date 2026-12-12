@@ -1,12 +1,14 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
-  applicationRecords,
   type ApplicationStatus,
+  type ApplicationRecord,
   type JobType,
+  applicationRecords,
 } from "@/components/dashboard/mock-data";
 import { StatusBadge } from "@/components/dashboard/status-badge";
+import { AddApplicationModal } from "./add-application-modal";
 
 const statuses: ApplicationStatus[] = [
   "Saved / Interested",
@@ -38,14 +40,17 @@ function formatDate(date: string) {
 }
 
 export function ApplicationsManager() {
+  const [applications, setApplications] = useState<ApplicationRecord[]>(applicationRecords);
+  const [isModalOpen, setIsModalOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<ApplicationStatus | "All">("All");
   const [jobTypeFilter, setJobTypeFilter] = useState<JobType | "All">("All");
+  const addApplicationButtonRef = useRef<HTMLButtonElement>(null);
 
   const filteredApplications = useMemo(() => {
     const query = search.trim().toLowerCase();
 
-    return applicationRecords.filter((application) => {
+    return applications.filter((application) => {
       const matchesSearch =
         !query ||
         application.company.toLowerCase().includes(query) ||
@@ -57,7 +62,11 @@ export function ApplicationsManager() {
 
       return matchesSearch && matchesStatus && matchesJobType;
     });
-  }, [jobTypeFilter, search, statusFilter]);
+  }, [applications, jobTypeFilter, search, statusFilter]);
+
+  function addApplication(application: ApplicationRecord) {
+    setApplications((current) => [application, ...current]);
+  }
 
   function clearFilters() {
     setSearch("");
@@ -83,6 +92,8 @@ export function ApplicationsManager() {
 
           <button
             type="button"
+            ref={addApplicationButtonRef}
+            onClick={() => setIsModalOpen(true)}
             className="inline-flex min-h-11 items-center justify-center rounded-xl bg-indigo-600 px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2"
           >
             <svg
@@ -190,11 +201,11 @@ export function ApplicationsManager() {
                 All Applications
               </h2>
               <p className="mt-1 text-xs text-slate-500">
-                {filteredApplications.length} of {applicationRecords.length} records
+                {filteredApplications.length} of {applications.length} records
               </p>
             </div>
             <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
-              {applicationRecords.length} total
+              {applications.length} total
             </span>
           </div>
 
@@ -278,6 +289,16 @@ export function ApplicationsManager() {
           )}
         </section>
       </div>
+      {isModalOpen && (
+        <AddApplicationModal
+          onCancel={() => setIsModalOpen(false)}
+          returnFocusRef={addApplicationButtonRef}
+          onSave={(application) => {
+            addApplication(application);
+            setIsModalOpen(false);
+          }}
+        />
+      )}
     </main>
   );
 }

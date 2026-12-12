@@ -56,6 +56,14 @@ export type ApplicationRecord = {
   interviewDate: string;
 };
 
+export type ApplicationStatusEvent = {
+  id: string;
+  applicationId: string;
+  previousStatus: ApplicationStatus | null;
+  newStatus: ApplicationStatus;
+  occurredAt: string;
+};
+
 export type Kpi = {
   label: "Total Applications" | "Applied" | "Interviews" | "Offers";
   value: number;

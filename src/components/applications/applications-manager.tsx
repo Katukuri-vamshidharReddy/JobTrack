@@ -1,16 +1,22 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useReducer, useRef, useState } from "react";
 import {
   type ApplicationStatus,
   type ApplicationRecord,
+  type ApplicationStatusEvent,
   type JobType,
   applicationRecords,
 } from "@/components/dashboard/mock-data";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import { AddApplicationModal } from "./add-application-modal";
 import { ApplicationActions } from "./application-actions";
+import { ApplicationDetailsDialog } from "./application-details-dialog";
 import { DeleteApplicationDialog } from "./delete-application-dialog";
+import {
+  applicationsReducer,
+  type ApplicationsState,
+} from "./application-state";
 
 const statuses: ApplicationStatus[] = [
   "Saved / Interested",
@@ -41,12 +47,40 @@ function formatDate(date: string) {
   }).format(new Date(`${date}T12:00:00`));
 }
 
+function createStatusEvent(
+  applicationId: string,
+  previousStatus: ApplicationStatus | null,
+  newStatus: ApplicationStatus,
+): ApplicationStatusEvent {
+  const id =
+    typeof crypto !== "undefined" && "randomUUID" in crypto
+      ? crypto.randomUUID()
+      : `status-event-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
+  return {
+    id,
+    applicationId,
+    previousStatus,
+    newStatus,
+    occurredAt: new Date().toISOString(),
+  };
+}
+
 export function ApplicationsManager() {
-  const [applications, setApplications] = useState<ApplicationRecord[]>(applicationRecords);
+  const [state, dispatch] = useReducer(
+    applicationsReducer,
+    applicationRecords,
+    (applications): ApplicationsState => ({
+      applications,
+      statusEvents: [],
+    }),
+  );
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingApplication, setEditingApplication] = useState<ApplicationRecord | null>(null);
   const [deletingApplication, setDeletingApplication] = useState<ApplicationRecord | null>(null);
+  const [selectedApplication, setSelectedApplication] = useState<ApplicationRecord | null>(null);
   const [deleteTrigger, setDeleteTrigger] = useState<HTMLButtonElement | null>(null);
+  const [detailsTrigger, setDetailsTrigger] = useState<HTMLButtonElement | null>(null);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<ApplicationStatus | "All">("All");
   const [jobTypeFilter, setJobTypeFilter] = useState<JobType | "All">("All");
@@ -57,7 +91,7 @@ export function ApplicationsManager() {
   const filteredApplications = useMemo(() => {
     const query = search.trim().toLowerCase();
 
-    return applications.filter((application) => {
+    return state.applications.filter((application) => {
       const matchesSearch =
         !query ||
         application.company.toLowerCase().includes(query) ||
@@ -69,26 +103,34 @@ export function ApplicationsManager() {
 
       return matchesSearch && matchesStatus && matchesJobType;
     });
-  }, [applications, jobTypeFilter, search, statusFilter]);
-
-  function addApplication(application: ApplicationRecord) {
-    setApplications((current) => [application, ...current]);
-  }
+  }, [state.applications, jobTypeFilter, search, statusFilter]);
 
   function saveApplication(application: ApplicationRecord) {
     if (editingApplication) {
-      setApplications((current) =>
-        current.map((existing) =>
-          existing.id === editingApplication.id
-            ? { ...application, id: existing.id }
-            : existing,
-        ),
+      const existing = state.applications.find(
+        (record) => record.id === editingApplication.id,
       );
+      if (!existing) return;
+
+      const statusEvent =
+        existing.status === application.status
+          ? null
+          : createStatusEvent(
+              existing.id,
+              existing.status,
+              application.status,
+            );
+
+      dispatch({ type: "update", application, statusEvent });
       setEditingApplication(null);
       return;
     }
 
-    addApplication(application);
+    dispatch({
+      type: "add",
+      application,
+      statusEvent: createStatusEvent(application.id, null, application.status),
+    });
   }
 
   function openAddApplication() {
@@ -103,6 +145,14 @@ export function ApplicationsManager() {
     setIsModalOpen(true);
   }
 
+  function openApplicationDetails(
+    application: ApplicationRecord,
+    trigger: HTMLButtonElement,
+  ) {
+    setDetailsTrigger(trigger);
+    setSelectedApplication(application);
+  }
+
   function closeApplicationModal() {
     setIsModalOpen(false);
     setEditingApplication(null);
@@ -111,9 +161,7 @@ export function ApplicationsManager() {
   function confirmDeleteApplication() {
     if (!deletingApplication) return;
 
-    setApplications((current) =>
-      current.filter((application) => application.id !== deletingApplication.id),
-    );
+    dispatch({ type: "delete", applicationId: deletingApplication.id });
     setDeletingApplication(null);
   }
 
@@ -255,11 +303,11 @@ export function ApplicationsManager() {
                 All Applications
               </h2>
               <p className="mt-1 text-xs text-slate-500">
-                {filteredApplications.length} of {applications.length} records
+                {filteredApplications.length} of {state.applications.length} records
               </p>
             </div>
             <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
-              {applications.length} total
+              {state.applications.length} total
             </span>
           </div>
 
@@ -311,6 +359,7 @@ export function ApplicationsManager() {
                     </dl>
                     <ApplicationActions
                       application={application}
+                      onDetails={openApplicationDetails}
                       onEdit={openEditApplication}
                       onDelete={(record, trigger) => {
                         setDeleteTrigger(trigger);
@@ -346,6 +395,7 @@ export function ApplicationsManager() {
                         <td className="px-6 py-4">
                           <ApplicationActions
                             application={application}
+                            onDetails={openApplicationDetails}
                             onEdit={openEditApplication}
                             onDelete={(record, trigger) => {
                               setDeleteTrigger(trigger);
@@ -373,6 +423,17 @@ export function ApplicationsManager() {
             saveApplication(application);
             setIsModalOpen(false);
           }}
+        />
+      )}
+      {selectedApplication && (
+        <ApplicationDetailsDialog
+          application={selectedApplication}
+          events={state.statusEvents.filter(
+            (event) => event.applicationId === selectedApplication.id,
+          )}
+          returnFocusTarget={detailsTrigger}
+          fallbackFocusRef={applicationsHeadingRef}
+          onClose={() => setSelectedApplication(null)}
         />
       )}
       {deletingApplication && (

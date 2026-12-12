@@ -13,6 +13,8 @@ type AddApplicationModalProps = {
   onCancel: () => void;
   onSave: (application: ApplicationRecord) => void;
   returnFocusRef: React.RefObject<HTMLButtonElement | null>;
+  fallbackFocusRef: React.RefObject<HTMLHeadingElement | null>;
+  initialApplication?: ApplicationRecord;
 };
 
 type FormErrors = Partial<
@@ -62,12 +64,41 @@ function FieldError({ id, message }: { id: string; message?: string }) {
   return <p className="mt-1 text-xs font-medium text-red-600" id={id}>{message}</p>;
 }
 
+function toFormValues(application: ApplicationRecord) {
+  return {
+    company: application.company,
+    jobTitle: application.jobTitle,
+    jobType: application.jobType,
+    status: application.status,
+    location: application.location,
+    workArrangement: application.workArrangement,
+    jobUrl: application.jobUrl,
+    dateApplied: application.dateApplied,
+    salaryAmount: application.salaryAmount,
+    salaryCurrency: application.salaryCurrency,
+    payPeriod: application.payPeriod,
+    jobDescription: application.jobDescription,
+    recruiterName: application.recruiterName,
+    recruiterEmail: application.recruiterEmail,
+    cvVersion: application.cvVersion,
+    notes: application.notes,
+    nextAction: application.nextAction,
+    followUpDate: application.followUpDate,
+    lastContactDate: application.lastContactDate,
+    interviewDate: application.interviewDate,
+  };
+}
+
 export function AddApplicationModal({
   onCancel,
   onSave,
   returnFocusRef,
+  fallbackFocusRef,
+  initialApplication,
 }: AddApplicationModalProps) {
-  const [form, setForm] = useState(initialForm);
+  const [form, setForm] = useState(() =>
+    initialApplication ? toFormValues(initialApplication) : initialForm,
+  );
   const [errors, setErrors] = useState<FormErrors>({});
   const dialogRef = useRef<HTMLDivElement>(null);
   const onCancelRef = useRef(onCancel);
@@ -79,6 +110,7 @@ export function AddApplicationModal({
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
     const returnFocusTarget = returnFocusRef.current;
+    const fallbackFocusTarget = fallbackFocusRef.current;
     document.body.style.overflow = "hidden";
     const firstInput = dialogRef.current?.querySelector<HTMLElement>(
       'input:not([disabled]), select:not([disabled]), textarea:not([disabled])',
@@ -130,9 +162,13 @@ export function AddApplicationModal({
     return () => {
       document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", handleEscape);
-      returnFocusTarget?.focus();
+      if (returnFocusTarget?.isConnected) {
+        returnFocusTarget.focus();
+      } else {
+        fallbackFocusTarget?.focus();
+      }
     };
-  }, [returnFocusRef]);
+  }, [fallbackFocusRef, returnFocusRef]);
 
   function updateField<K extends keyof typeof initialForm>(key: K, value: (typeof initialForm)[K]) {
     setForm((current) => ({ ...current, [key]: value }));
@@ -176,9 +212,10 @@ export function AddApplicationModal({
     if (!validate()) return;
 
     const id =
-      typeof crypto !== "undefined" && "randomUUID" in crypto
+      initialApplication?.id ??
+      (typeof crypto !== "undefined" && "randomUUID" in crypto
         ? crypto.randomUUID()
-        : `application-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+        : `application-${Date.now()}-${Math.random().toString(36).slice(2)}`);
 
     onSave({
       id,
@@ -225,9 +262,13 @@ export function AddApplicationModal({
         <div className="flex items-start justify-between border-b border-slate-200 px-5 py-4 sm:px-6">
           <div>
             <h2 className="text-xl font-semibold text-slate-950" id="add-application-title">
-              Add Application
+              {initialApplication ? "Edit Application" : "Add Application"}
             </h2>
-            <p className="mt-1 text-sm text-slate-500">Create a new job opportunity record.</p>
+            <p className="mt-1 text-sm text-slate-500">
+              {initialApplication
+                ? "Update this job opportunity."
+                : "Create a new job opportunity record."}
+            </p>
           </div>
           <button
             type="button"
@@ -365,7 +406,7 @@ export function AddApplicationModal({
               Cancel
             </button>
             <button type="submit" className="min-h-11 rounded-xl bg-indigo-600 px-4 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2">
-              Save Application
+              {initialApplication ? "Save Changes" : "Save Application"}
             </button>
           </div>
         </form>

@@ -51,25 +51,26 @@ scheduling and date/time display.
 
 ## Development status
 
-This repository currently contains project documentation only. Application
-code, infrastructure, and features have not been implemented. The roadmap is
-tracked in [TASKS.md](./TASKS.md); no tasks are marked complete.
+The initial Next.js, React, TypeScript, and Tailwind CSS foundation is in place
+with a responsive placeholder page. Application workflows, authentication,
+database infrastructure, and reminders have not been implemented. The roadmap
+is tracked in [TASKS.md](./TASKS.md); all tasks remain unchecked.
 
-## Future local setup
+## Local development
 
-Local development setup will be documented after the application foundation
-and dependencies are approved and created. The future setup is expected to
-include:
+Prerequisites: Node.js 20.19 or newer and npm.
 
-1. Install a supported Node.js runtime and package manager.
-2. Install project dependencies after approval.
-3. Configure local environment variables for Supabase and any enabled services.
-   Keep secret values out of Git.
-4. Start the development server using the project scripts.
+From the repository root, install dependencies and start the development
+server:
 
-Exact runtime versions, commands, and environment variable names are not yet
-defined. Do not treat these steps as working commands until setup is
-implemented.
+```sh
+npm install
+npm run dev
+```
+
+Run the available checks with `npm run lint` and `npm run build`. The current
+placeholder does not require environment variables; setup for future services
+will be documented when those integrations are implemented.
 
 ## Future features
 

@@ -1,7 +1,12 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+
 const navigation = [
-  { label: "Dashboard", active: true, icon: "grid" },
-  { label: "Applications", active: false, icon: "briefcase" },
-  { label: "Settings", active: false, icon: "settings" },
+  { label: "Dashboard", href: "/", icon: "grid" },
+  { label: "Applications", href: "/applications", icon: "briefcase" },
+  { label: "Settings", href: "#", icon: "settings" },
 ] as const;
 
 function NavIcon({ name }: { name: (typeof navigation)[number]["icon"] }) {
@@ -34,6 +39,8 @@ function NavIcon({ name }: { name: (typeof navigation)[number]["icon"] }) {
 }
 
 export function Sidebar() {
+  const pathname = usePathname();
+
   return (
     <aside className="border-b border-slate-200 bg-white lg:min-h-screen lg:w-60 lg:border-r lg:border-b-0 xl:w-64">
       <div className="flex items-center justify-between px-4 py-4 lg:h-20 lg:border-b lg:border-slate-200 lg:px-6">
@@ -49,18 +56,22 @@ export function Sidebar() {
         <ul className="flex gap-1 lg:block lg:space-y-1">
           {navigation.map((item) => (
             <li className="shrink-0" key={item.label}>
-              <a
-                aria-current={item.active ? "page" : undefined}
-                href="#"
+              <Link
+                aria-current={
+                  item.href !== "#" && (item.href === "/" ? pathname === "/" : pathname.startsWith(item.href))
+                    ? "page"
+                    : undefined
+                }
+                href={item.href}
                 className={
-                  item.active
+                  item.href !== "#" && (item.href === "/" ? pathname === "/" : pathname.startsWith(item.href))
                     ? "flex min-h-11 items-center gap-3 rounded-xl bg-indigo-50 px-3 text-sm font-semibold text-indigo-700 lg:px-4"
                     : "flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-950 lg:px-4"
                 }
               >
                 <NavIcon name={item.icon} />
                 <span>{item.label}</span>
-              </a>
+              </Link>
             </li>
           ))}
         </ul>

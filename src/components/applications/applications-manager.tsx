@@ -1,0 +1,283 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import {
+  applicationRecords,
+  type ApplicationStatus,
+  type JobType,
+} from "@/components/dashboard/mock-data";
+import { StatusBadge } from "@/components/dashboard/status-badge";
+
+const statuses: ApplicationStatus[] = [
+  "Saved / Interested",
+  "Applied",
+  "Assessment",
+  "Interview",
+  "Offer",
+  "Rejected",
+  "Withdrawn",
+  "Position Closed",
+];
+
+const jobTypes: JobType[] = [
+  "Full-time",
+  "Part-time",
+  "Contract",
+  "Internship",
+];
+
+function formatDate(date: string) {
+  if (!date) return "Not applied";
+
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    timeZone: "Europe/Berlin",
+  }).format(new Date(`${date}T12:00:00`));
+}
+
+export function ApplicationsManager() {
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<ApplicationStatus | "All">("All");
+  const [jobTypeFilter, setJobTypeFilter] = useState<JobType | "All">("All");
+
+  const filteredApplications = useMemo(() => {
+    const query = search.trim().toLowerCase();
+
+    return applicationRecords.filter((application) => {
+      const matchesSearch =
+        !query ||
+        application.company.toLowerCase().includes(query) ||
+        application.jobTitle.toLowerCase().includes(query);
+      const matchesStatus =
+        statusFilter === "All" || application.status === statusFilter;
+      const matchesJobType =
+        jobTypeFilter === "All" || application.jobType === jobTypeFilter;
+
+      return matchesSearch && matchesStatus && matchesJobType;
+    });
+  }, [jobTypeFilter, search, statusFilter]);
+
+  function clearFilters() {
+    setSearch("");
+    setStatusFilter("All");
+    setJobTypeFilter("All");
+  }
+
+  const hasActiveFilters =
+    search.length > 0 || statusFilter !== "All" || jobTypeFilter !== "All";
+
+  return (
+    <main className="min-w-0 flex-1">
+      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+        <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h1 className="text-3xl font-semibold tracking-tight text-slate-950">
+              Applications
+            </h1>
+            <p className="mt-2 text-sm text-slate-600 sm:text-base">
+              Search and review your job opportunities in one place.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-indigo-600 px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2"
+          >
+            <svg
+              aria-hidden="true"
+              className="mr-2 size-4"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth="2"
+            >
+              <path d="M12 5v14M5 12h14" strokeLinecap="round" />
+            </svg>
+            Add Application
+          </button>
+        </header>
+
+        <section
+          aria-label="Application search and filters"
+          className="mb-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+        >
+          <div className="grid gap-3 md:grid-cols-[minmax(240px,1fr)_200px_180px_auto] md:items-end">
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold text-slate-600" htmlFor="application-search">
+                Search
+              </label>
+              <div className="relative">
+                <svg
+                  aria-hidden="true"
+                  className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                >
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="m20 20-4-4" strokeLinecap="round" />
+                </svg>
+                <input
+                  id="application-search"
+                  type="search"
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder="Search company or job title..."
+                  className="min-h-11 w-full rounded-xl border border-slate-200 bg-white pl-10 pr-3 text-sm text-slate-950 outline-none placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold text-slate-600" htmlFor="status-filter">
+                Status
+              </label>
+              <select
+                id="status-filter"
+                value={statusFilter}
+                onChange={(event) =>
+                  setStatusFilter(event.target.value as ApplicationStatus | "All")
+                }
+                className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+              >
+                <option value="All">All statuses</option>
+                {statuses.map((status) => (
+                  <option key={status} value={status}>{status}</option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold text-slate-600" htmlFor="job-type-filter">
+                Job type
+              </label>
+              <select
+                id="job-type-filter"
+                value={jobTypeFilter}
+                onChange={(event) =>
+                  setJobTypeFilter(event.target.value as JobType | "All")
+                }
+                className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+              >
+                <option value="All">All job types</option>
+                {jobTypes.map((jobType) => (
+                  <option key={jobType} value={jobType}>{jobType}</option>
+                ))}
+              </select>
+            </div>
+
+            <button
+              type="button"
+              onClick={clearFilters}
+              disabled={!hasActiveFilters}
+              className="min-h-11 rounded-xl px-3 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              Clear filters
+            </button>
+          </div>
+        </section>
+
+        <section
+          aria-labelledby="applications-list-heading"
+          className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
+        >
+          <div className="flex items-center justify-between border-b border-slate-100 px-4 py-5 sm:px-6">
+            <div>
+              <h2 className="font-semibold text-slate-950" id="applications-list-heading">
+                All Applications
+              </h2>
+              <p className="mt-1 text-xs text-slate-500">
+                {filteredApplications.length} of {applicationRecords.length} records
+              </p>
+            </div>
+            <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
+              {applicationRecords.length} total
+            </span>
+          </div>
+
+          {filteredApplications.length === 0 ? (
+            <div className="px-6 py-16 text-center">
+              <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-slate-100 text-slate-500">
+                <svg aria-hidden="true" className="size-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8">
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="m20 20-4-4" strokeLinecap="round" />
+                </svg>
+              </div>
+              <h3 className="mt-4 font-semibold text-slate-950">No applications found</h3>
+              <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-slate-500">
+                Try a different company or job title, or clear your filters to see every application.
+              </p>
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="mt-5 min-h-11 rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+              >
+                Clear all filters
+              </button>
+            </div>
+          ) : (
+            <>
+              <div className="divide-y divide-slate-100 md:hidden">
+                {filteredApplications.map((application) => (
+                  <article className="p-4" key={application.id}>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="font-semibold text-slate-950">{application.company}</p>
+                        <p className="mt-1 text-sm text-slate-600">{application.jobTitle}</p>
+                      </div>
+                      <StatusBadge status={application.status} />
+                    </div>
+                    <dl className="mt-3 grid grid-cols-2 gap-3 text-xs">
+                      <div>
+                        <dt className="text-slate-400">Job type</dt>
+                        <dd className="mt-1 text-slate-600">{application.jobType}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-slate-400">Location</dt>
+                        <dd className="mt-1 text-slate-600">{application.location}</dd>
+                      </div>
+                      <div className="col-span-2">
+                        <dt className="text-slate-400">Date applied</dt>
+                        <dd className="mt-1 text-slate-600">{formatDate(application.dateApplied)}</dd>
+                      </div>
+                    </dl>
+                  </article>
+                ))}
+              </div>
+
+              <div className="hidden overflow-x-auto md:block">
+                <table className="w-full min-w-[820px] border-collapse text-left">
+                  <thead>
+                    <tr className="border-b border-slate-100 text-xs font-medium uppercase tracking-wide text-slate-400">
+                      <th className="px-6 py-3">Company</th>
+                      <th className="px-4 py-3">Job Title</th>
+                      <th className="px-4 py-3">Job Type</th>
+                      <th className="px-4 py-3">Location</th>
+                      <th className="px-4 py-3">Status</th>
+                      <th className="px-6 py-3">Date Applied</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {filteredApplications.map((application) => (
+                      <tr className="text-sm" key={application.id}>
+                        <td className="px-6 py-4 font-semibold text-slate-950">{application.company}</td>
+                        <td className="px-4 py-4 text-slate-700">{application.jobTitle}</td>
+                        <td className="px-4 py-4 text-slate-600">{application.jobType}</td>
+                        <td className="px-4 py-4 text-slate-600">{application.location}</td>
+                        <td className="px-4 py-4"><StatusBadge status={application.status} /></td>
+                        <td className="px-6 py-4 text-slate-600">{formatDate(application.dateApplied)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+        </section>
+      </div>
+    </main>
+  );
+}

@@ -23,6 +23,22 @@ export type Followup = {
   tone: "indigo" | "amber" | "emerald";
 };
 
+export type JobType =
+  | "Full-time"
+  | "Part-time"
+  | "Contract"
+  | "Internship";
+
+export type ApplicationRecord = {
+  id: string;
+  company: string;
+  jobTitle: string;
+  jobType: JobType;
+  location: string;
+  status: ApplicationStatus;
+  dateApplied: string;
+};
+
 export type Kpi = {
   label: "Total Applications" | "Applied" | "Interviews" | "Offers";
   value: number;
@@ -93,5 +109,80 @@ export const upcomingFollowups: Followup[] = [
     role: "Software Engineer - Industrial AI",
     date: "2026-10-21",
     tone: "emerald",
+  },
+];
+
+export const applicationRecords: ApplicationRecord[] = [
+  {
+    id: "app-1",
+    company: "SAP",
+    jobTitle: "Senior AI Software Engineer",
+    jobType: "Full-time",
+    location: "Walldorf",
+    status: "Interview",
+    dateApplied: "2026-10-10",
+  },
+  {
+    id: "app-2",
+    company: "Celonis",
+    jobTitle: "Machine Learning Engineer",
+    jobType: "Full-time",
+    location: "Munich",
+    status: "Applied",
+    dateApplied: "2026-10-08",
+  },
+  {
+    id: "app-3",
+    company: "Aleph Alpha",
+    jobTitle: "AI Platform Engineer",
+    jobType: "Full-time",
+    location: "Heidelberg",
+    status: "Assessment",
+    dateApplied: "2026-10-05",
+  },
+  {
+    id: "app-4",
+    company: "Siemens",
+    jobTitle: "Software Engineer - Industrial AI",
+    jobType: "Full-time",
+    location: "Berlin",
+    status: "Offer",
+    dateApplied: "2026-09-28",
+  },
+  {
+    id: "app-5",
+    company: "Mistral Berlin",
+    jobTitle: "Frontend Software Engineer",
+    jobType: "Full-time",
+    location: "Berlin",
+    status: "Saved / Interested",
+    dateApplied: "",
+  },
+  {
+    id: "app-6",
+    company: "N26",
+    jobTitle: "Backend Engineer, Data Platform",
+    jobType: "Contract",
+    location: "Berlin",
+    status: "Rejected",
+    dateApplied: "2026-09-18",
+  },
+  {
+    id: "app-7",
+    company: "Mercedes-Benz",
+    jobTitle: "AI Research Intern",
+    jobType: "Internship",
+    location: "Stuttgart",
+    status: "Applied",
+    dateApplied: "2026-09-12",
+  },
+  {
+    id: "app-8",
+    company: "Personio",
+    jobTitle: "Senior Product Engineer",
+    jobType: "Full-time",
+    location: "Munich",
+    status: "Withdrawn",
+    dateApplied: "2026-09-04",
   },
 ];

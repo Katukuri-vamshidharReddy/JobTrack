@@ -4,7 +4,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "JobTrack",
   description:
-    "Keep job applications, important dates, and follow-up actions organized in one place.",
+    "Track job applications, important dates, and follow-up actions.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

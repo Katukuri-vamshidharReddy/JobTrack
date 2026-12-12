@@ -9,6 +9,8 @@ import {
 } from "@/components/dashboard/mock-data";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import { AddApplicationModal } from "./add-application-modal";
+import { ApplicationActions } from "./application-actions";
+import { DeleteApplicationDialog } from "./delete-application-dialog";
 
 const statuses: ApplicationStatus[] = [
   "Saved / Interested",
@@ -42,10 +44,15 @@ function formatDate(date: string) {
 export function ApplicationsManager() {
   const [applications, setApplications] = useState<ApplicationRecord[]>(applicationRecords);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingApplication, setEditingApplication] = useState<ApplicationRecord | null>(null);
+  const [deletingApplication, setDeletingApplication] = useState<ApplicationRecord | null>(null);
+  const [deleteTrigger, setDeleteTrigger] = useState<HTMLButtonElement | null>(null);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<ApplicationStatus | "All">("All");
   const [jobTypeFilter, setJobTypeFilter] = useState<JobType | "All">("All");
   const addApplicationButtonRef = useRef<HTMLButtonElement>(null);
+  const modalReturnFocusRef = useRef<HTMLButtonElement>(null);
+  const applicationsHeadingRef = useRef<HTMLHeadingElement>(null);
 
   const filteredApplications = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -66,6 +73,48 @@ export function ApplicationsManager() {
 
   function addApplication(application: ApplicationRecord) {
     setApplications((current) => [application, ...current]);
+  }
+
+  function saveApplication(application: ApplicationRecord) {
+    if (editingApplication) {
+      setApplications((current) =>
+        current.map((existing) =>
+          existing.id === editingApplication.id
+            ? { ...application, id: existing.id }
+            : existing,
+        ),
+      );
+      setEditingApplication(null);
+      return;
+    }
+
+    addApplication(application);
+  }
+
+  function openAddApplication() {
+    setEditingApplication(null);
+    modalReturnFocusRef.current = addApplicationButtonRef.current;
+    setIsModalOpen(true);
+  }
+
+  function openEditApplication(application: ApplicationRecord, trigger: HTMLButtonElement) {
+    setEditingApplication(application);
+    modalReturnFocusRef.current = trigger;
+    setIsModalOpen(true);
+  }
+
+  function closeApplicationModal() {
+    setIsModalOpen(false);
+    setEditingApplication(null);
+  }
+
+  function confirmDeleteApplication() {
+    if (!deletingApplication) return;
+
+    setApplications((current) =>
+      current.filter((application) => application.id !== deletingApplication.id),
+    );
+    setDeletingApplication(null);
   }
 
   function clearFilters() {
@@ -93,7 +142,7 @@ export function ApplicationsManager() {
           <button
             type="button"
             ref={addApplicationButtonRef}
-            onClick={() => setIsModalOpen(true)}
+            onClick={openAddApplication}
             className="inline-flex min-h-11 items-center justify-center rounded-xl bg-indigo-600 px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2"
           >
             <svg
@@ -197,7 +246,12 @@ export function ApplicationsManager() {
         >
           <div className="flex items-center justify-between border-b border-slate-100 px-4 py-5 sm:px-6">
             <div>
-              <h2 className="font-semibold text-slate-950" id="applications-list-heading">
+              <h2
+                className="font-semibold text-slate-950"
+                id="applications-list-heading"
+                ref={applicationsHeadingRef}
+                tabIndex={-1}
+              >
                 All Applications
               </h2>
               <p className="mt-1 text-xs text-slate-500">
@@ -250,11 +304,19 @@ export function ApplicationsManager() {
                         <dt className="text-slate-400">Location</dt>
                         <dd className="mt-1 text-slate-600">{application.location}</dd>
                       </div>
-                      <div className="col-span-2">
+                      <div>
                         <dt className="text-slate-400">Date applied</dt>
                         <dd className="mt-1 text-slate-600">{formatDate(application.dateApplied)}</dd>
                       </div>
                     </dl>
+                    <ApplicationActions
+                      application={application}
+                      onEdit={openEditApplication}
+                      onDelete={(record, trigger) => {
+                        setDeleteTrigger(trigger);
+                        setDeletingApplication(record);
+                      }}
+                    />
                   </article>
                 ))}
               </div>
@@ -269,6 +331,7 @@ export function ApplicationsManager() {
                       <th className="px-4 py-3">Location</th>
                       <th className="px-4 py-3">Status</th>
                       <th className="px-6 py-3">Date Applied</th>
+                      <th className="px-6 py-3"><span className="sr-only">Actions</span></th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -280,6 +343,16 @@ export function ApplicationsManager() {
                         <td className="px-4 py-4 text-slate-600">{application.location}</td>
                         <td className="px-4 py-4"><StatusBadge status={application.status} /></td>
                         <td className="px-6 py-4 text-slate-600">{formatDate(application.dateApplied)}</td>
+                        <td className="px-6 py-4">
+                          <ApplicationActions
+                            application={application}
+                            onEdit={openEditApplication}
+                            onDelete={(record, trigger) => {
+                              setDeleteTrigger(trigger);
+                              setDeletingApplication(record);
+                            }}
+                          />
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -291,12 +364,24 @@ export function ApplicationsManager() {
       </div>
       {isModalOpen && (
         <AddApplicationModal
-          onCancel={() => setIsModalOpen(false)}
-          returnFocusRef={addApplicationButtonRef}
+          key={editingApplication?.id ?? "new-application"}
+          initialApplication={editingApplication ?? undefined}
+          onCancel={closeApplicationModal}
+          returnFocusRef={modalReturnFocusRef}
+          fallbackFocusRef={applicationsHeadingRef}
           onSave={(application) => {
-            addApplication(application);
+            saveApplication(application);
             setIsModalOpen(false);
           }}
+        />
+      )}
+      {deletingApplication && (
+        <DeleteApplicationDialog
+          application={deletingApplication}
+          returnFocusTarget={deleteTrigger}
+          fallbackFocusRef={applicationsHeadingRef}
+          onCancel={() => setDeletingApplication(null)}
+          onConfirm={confirmDeleteApplication}
         />
       )}
     </main>

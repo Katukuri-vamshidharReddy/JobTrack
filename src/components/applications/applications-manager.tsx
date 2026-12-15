@@ -1,22 +1,18 @@
 "use client";
 
-import { useMemo, useReducer, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   type ApplicationStatus,
   type ApplicationRecord,
   type ApplicationStatusEvent,
   type JobType,
-  applicationRecords,
 } from "@/components/dashboard/mock-data";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import { AddApplicationModal } from "./add-application-modal";
 import { ApplicationActions } from "./application-actions";
 import { ApplicationDetailsDialog } from "./application-details-dialog";
 import { DeleteApplicationDialog } from "./delete-application-dialog";
-import {
-  applicationsReducer,
-  type ApplicationsState,
-} from "./application-state";
+import { useApplicationsContext } from "./application-state-provider";
 
 const statuses: ApplicationStatus[] = [
   "Saved / Interested",
@@ -67,14 +63,7 @@ function createStatusEvent(
 }
 
 export function ApplicationsManager() {
-  const [state, dispatch] = useReducer(
-    applicationsReducer,
-    applicationRecords,
-    (applications): ApplicationsState => ({
-      applications,
-      statusEvents: [],
-    }),
-  );
+  const { state, dispatch } = useApplicationsContext();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingApplication, setEditingApplication] = useState<ApplicationRecord | null>(null);
   const [deletingApplication, setDeletingApplication] = useState<ApplicationRecord | null>(null);

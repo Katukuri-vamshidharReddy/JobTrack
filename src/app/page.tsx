@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { KpiCard } from "@/components/dashboard/kpi-card";
 import { RecentApplications } from "@/components/dashboard/recent-applications";
 import { Sidebar } from "@/components/dashboard/sidebar";
@@ -5,10 +6,17 @@ import { UpcomingFollowups } from "@/components/dashboard/upcoming-followups";
 import {
   kpis,
   recentApplications,
-  upcomingFollowups,
 } from "@/components/dashboard/mock-data";
 
-export default function Home() {
+export default async function Home() {
+  await connection();
+  const currentDate = new Intl.DateTimeFormat("en-GB", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    timeZone: "Europe/Berlin",
+  }).format(new Date());
+
   return (
     <div className="min-h-screen bg-slate-50 lg:flex">
       <Sidebar />
@@ -18,7 +26,7 @@ export default function Home() {
           <header className="mb-7 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <p className="mb-1 text-sm font-medium text-slate-500">
-                Wednesday, 14 October
+                {currentDate}
               </p>
               <h1 className="text-3xl font-semibold tracking-tight text-slate-950">
                 Dashboard
@@ -54,7 +62,7 @@ export default function Home() {
 
           <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
             <RecentApplications applications={recentApplications} />
-            <UpcomingFollowups followups={upcomingFollowups} />
+            <UpcomingFollowups />
           </div>
         </div>
       </main>

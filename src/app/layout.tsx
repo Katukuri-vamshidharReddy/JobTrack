@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ApplicationsProvider } from "@/components/applications/application-state-provider";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -10,7 +11,9 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en">
-      <body className="min-h-screen antialiased">{children}</body>
+      <body className="min-h-screen antialiased">
+        <ApplicationsProvider>{children}</ApplicationsProvider>
+      </body>
     </html>
   );
 }

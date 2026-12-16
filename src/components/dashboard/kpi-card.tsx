@@ -1,4 +1,13 @@
-import type { Kpi } from "./mock-data";
+"use client";
+
+import { useApplicationsContext } from "@/components/applications/application-state-provider";
+
+type Kpi = {
+  label: "Total Applications" | "Applied" | "Interviews" | "Offers";
+  value: number;
+  change: string;
+  icon: "briefcase" | "send" | "calendar" | "award";
+};
 
 function KpiIcon({ name }: { name: Kpi["icon"] }) {
   const paths = {
@@ -44,5 +53,57 @@ export function KpiCard({ label, value, change, icon }: Kpi) {
       <p className="mt-3 text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl">{value}</p>
       <p className="mt-1 text-xs text-slate-500">{change}</p>
     </article>
+  );
+}
+
+export function ApplicationKpiCards() {
+  const {
+    state: { applications },
+  } = useApplicationsContext();
+  const total = applications.length;
+  const applied = applications.filter(
+    (application) => application.status === "Applied",
+  ).length;
+
+  const kpis: Kpi[] = [
+    {
+      label: "Total Applications",
+      value: total,
+      change: "Across all statuses",
+      icon: "briefcase",
+    },
+    {
+      label: "Applied",
+      value: applied,
+      change: `${total === 0 ? 0 : Math.round((applied / total) * 100)}% of total`,
+      icon: "send",
+    },
+    {
+      label: "Interviews",
+      value: applications.filter(
+        (application) => application.status === "Interview",
+      ).length,
+      change: "Current status",
+      icon: "calendar",
+    },
+    {
+      label: "Offers",
+      value: applications.filter(
+        (application) => application.status === "Offer",
+      ).length,
+      change: "Current status",
+      icon: "award",
+    },
+  ];
+
+  return (
+    <section
+      aria-label="Application statistics"
+      className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4"
+    >
+      {kpis.map((kpi) => (
+        <KpiCard key={kpi.label} {...kpi} />
+      ))}
+    </section>
   );
 }

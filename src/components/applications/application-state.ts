@@ -1,7 +1,7 @@
 import type {
   ApplicationRecord,
   ApplicationStatusEvent,
-} from "@/components/dashboard/mock-data";
+} from "@/types/application";
 
 export type ApplicationsState = {
   applications: ApplicationRecord[];
@@ -12,12 +12,12 @@ export type ApplicationsAction =
   | {
       type: "add";
       application: ApplicationRecord;
-      statusEvent: ApplicationStatusEvent;
+      statusEvents: ApplicationStatusEvent[];
     }
   | {
       type: "update";
       application: ApplicationRecord;
-      statusEvent: ApplicationStatusEvent | null;
+      statusEvents: ApplicationStatusEvent[];
     }
   | {
       type: "delete";
@@ -28,33 +28,48 @@ export function applicationsReducer(
   state: ApplicationsState,
   action: ApplicationsAction,
 ): ApplicationsState {
+  function replaceApplicationEvents(
+    applicationId: string,
+    statusEvents: ApplicationStatusEvent[],
+  ): ApplicationStatusEvent[] {
+    return [
+      ...state.statusEvents.filter((event) => event.applicationId !== applicationId),
+      ...statusEvents,
+    ].sort((left, right) => left.occurredAt.localeCompare(right.occurredAt));
+  }
+
   switch (action.type) {
     case "add":
       return {
-        applications: [action.application, ...state.applications],
-        statusEvents: [...state.statusEvents, action.statusEvent],
+        applications: [
+          action.application,
+          ...state.applications.filter(
+            (application) => application.id !== action.application.id,
+          ),
+        ],
+        statusEvents: replaceApplicationEvents(
+          action.application.id,
+          action.statusEvents,
+        ),
       };
 
     case "update": {
-      const existing = state.applications.find(
+      const exists = state.applications.some(
         (application) => application.id === action.application.id,
       );
-      if (!existing) return state;
-
-      const statusChanged = existing.status !== action.application.status;
-      const updatedApplication = {
-        ...action.application,
-        id: existing.id,
-      };
 
       return {
-        applications: state.applications.map((application) =>
-          application.id === existing.id ? updatedApplication : application,
+        applications: exists
+          ? state.applications.map((application) =>
+              application.id === action.application.id
+                ? action.application
+                : application,
+            )
+          : [action.application, ...state.applications],
+        statusEvents: replaceApplicationEvents(
+          action.application.id,
+          action.statusEvents,
         ),
-        statusEvents:
-          statusChanged && action.statusEvent
-            ? [...state.statusEvents, action.statusEvent]
-            : state.statusEvents,
       };
     }
 

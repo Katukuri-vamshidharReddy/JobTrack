@@ -1,78 +1,137 @@
 # JobTrack
 
-JobTrack is a planned personal job application tracking web application. Its
-initial release is intended for a single user, with a responsive desktop and
-mobile interface for tracking applications, statuses, important dates, and
-follow-up actions.
+JobTrack is a responsive web application for tracking personal job
+applications. Sign in to manage applications, monitor their statuses and
+important dates, and keep follow-up actions in one place. Application data is
+stored in Supabase and scoped to the authenticated user.
 
-## Priorities and scope
+## Implemented features
 
-### P0 — Core MVP
+- Email and password sign-up and login, email confirmation callback, sign-out,
+  and protected dashboard and application routes.
+- Persistent application create, edit, and delete operations using Supabase
+  PostgreSQL and server-side actions.
+- Application details for company, job title, job type, status, application
+  date, URL, location, work arrangement, salary, description, CV version,
+  recruiter/contact information, notes, next action, follow-up date, last
+  contact date, and interview date.
+- Saved / Interested applications can omit an application date.
+- Search by company and job title, with status and job-type filters.
+- Dashboard statistics, recent applications, and upcoming, due-today, and
+  overdue in-app follow-up reminders.
+- Status history recorded by database triggers and displayed in application
+  details.
+- Responsive layouts for desktop and mobile.
 
-- Creating, editing, and deleting job applications.
-- Application details such as company, role, job type, status, relevant dates,
-  contact information, notes, and next actions.
-- Salary amount and currency, with an optional pay period.
-- Applications in Saved / Interested status without an application date.
-- Search by company and job title, and filters by status and job type.
-- A dashboard with statistics and recent applications.
+Supported application statuses are Saved / Interested, Applied, Assessment,
+Interview, Offer, Rejected, Withdrawn, and Position Closed.
 
-### P1 — Reminders and history
+## Technology
 
-- Follow-up reminders for upcoming, due-today, and overdue actions.
-- Application status history.
-- An email digest for reminders.
+- Next.js 16.5.1 App Router, React 19.3.1, and TypeScript 5.x.
+- Tailwind CSS 4.3.3 with `@tailwindcss/turbopack` 4.3.3.
+- Supabase PostgreSQL and Auth via `@supabase/ssr` 0.12.0 and
+  `@supabase/supabase-js` 2.109.0.
+- Row Level Security (RLS), Next.js Server Actions, and a Route Handler for
+  authentication callbacks.
+- Vercel is the intended deployment platform.
 
-Reminder logic must prevent duplicate notifications and account for changed or
-cleared follow-up dates so reminders for an old date are not sent.
+## Prerequisites
 
-### P2 — Future features
+- Node.js 20.19 or newer. Next.js 16 declares a minimum Node.js version of
+  20.9.0.
+- npm.
+- A Supabase project.
 
-Gmail integration, AI extraction, CV matching, a browser extension, and a
-mobile application are outside the initial MVP. Automatic status detection is
-also outside the MVP and has not been assigned a priority.
+## Local setup
 
-See [PROJECT_CONTEXT.md](./PROJECT_CONTEXT.md) for the full field list, status
-values, architecture, and scope boundaries.
+1. Install dependencies from the repository root:
 
-## Planned stack
+   ```sh
+   npm ci
+   ```
 
-- Next.js App Router, React, and TypeScript
-- Tailwind CSS and shadcn/ui
-- Supabase PostgreSQL and authentication, with Row Level Security
-- Next.js Server Actions and Route Handlers
-- Vercel deployment
-- Resend email digest for P1 reminders
-- Europe/Berlin for reminder scheduling and date/time display
+2. Create a local `.env.local` file and configure these variable names with the
+   values from your Supabase project:
 
-Calendar-only values should be represented as date-only values, while exact
-moments should use timestamps. The Europe/Berlin timezone applies to reminder
-scheduling and date/time display.
+   - `NEXT_PUBLIC_SUPABASE_URL`
+   - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
 
-## Development status
+   `.env.local` is ignored by Git. Do not commit environment files.
 
-The initial Next.js, React, TypeScript, and Tailwind CSS foundation is in place
-with a responsive placeholder page. Application workflows, authentication,
-database infrastructure, and reminders have not been implemented. The roadmap
-is tracked in [TASKS.md](./TASKS.md); all tasks remain unchecked.
+3. Apply the database migration at
+   [`supabase/migrations/0001_initial_schema.sql`](./supabase/migrations/0001_initial_schema.sql)
+   to your Supabase project using your approved migration workflow. It creates
+   the application, status-event, and user-preference tables, indexes,
+   constraints, triggers, grants, and RLS policies.
 
-## Local development
+4. Configure Supabase Auth:
 
-Prerequisites: Node.js 20.19 or newer and npm.
+   - Set the Site URL to the local app origin while developing, for example
+     `http://localhost:3000`.
+   - Allow the local email-confirmation callback URL
+     `http://localhost:3000/auth/callback`.
+   - For production, set the Site URL to your canonical HTTPS domain and allow
+     `https://<your-domain>/auth/callback`. Add preview callback URLs only if
+     sign-up and confirmation flows will be tested on Vercel previews.
 
-From the repository root, install dependencies and start the development
-server:
+   The sign-up action builds the callback URL from the request origin; the
+   callback route exchanges the confirmation code for a session.
+
+## Development and build commands
+
+Start the local development server:
 
 ```sh
-npm install
 npm run dev
 ```
 
-Run the available checks with `npm run lint` and `npm run build`. The current
-placeholder does not require environment variables; setup for future services
-will be documented when those integrations are implemented.
+Run linting:
 
-## Future features
+```sh
+npm run lint
+```
 
-Gmail integration, AI extraction, CV matching, a browser extension, automatic
-status detection, and a mobile application are explicitly outside the MVP.
+Create a production build and run it locally:
+
+```sh
+npm run build
+npm run start
+```
+
+There is no automated test script configured in `package.json`.
+
+## Project structure
+
+```text
+src/
+  app/
+    (auth)/              Login, sign-up, and authentication actions
+    (protected)/         Dashboard, applications, shared protected layout
+    auth/callback/       Supabase email-confirmation callback
+    not-found.tsx        Branded not-found page
+  components/
+    applications/        Application list, forms, dialogs, and history
+    auth/                Login and sign-up form
+    dashboard/           Sidebar, statistics, recent applications, reminders
+  lib/
+    follow-up-reminders.ts
+    supabase/             Supabase clients, data access, and mappers
+  types/                  Application domain and database types
+supabase/
+  migrations/             Database schema and RLS migration
+```
+
+## Current limitations and planned features
+
+- Follow-up reminders are displayed in the application; there are no email
+  reminders or automated email digests.
+- The reminder and date display timezone is currently fixed to Europe/Berlin;
+  timezone preferences are not user-configurable in the UI.
+- The database has a `user_preferences` table, but preferences are not yet
+  managed through application settings.
+- Gmail integration, AI extraction, CV matching, a browser extension, a mobile
+  application, and automatic status detection are not implemented.
+- The stored CV version is descriptive metadata; CV matching is not provided.
+- No automated tests are configured. Run lint and build checks and perform
+  manual smoke tests for the flows you plan to release.

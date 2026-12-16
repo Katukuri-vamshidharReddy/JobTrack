@@ -1,7 +1,7 @@
 import type {
   ApplicationRecord,
   ApplicationStatus,
-} from "@/components/dashboard/mock-data";
+} from "@/types/application";
 
 export type FollowUpReminderClassification =
   | "upcoming"

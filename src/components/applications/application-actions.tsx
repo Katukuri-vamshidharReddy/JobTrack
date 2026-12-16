@@ -1,4 +1,4 @@
-import type { ApplicationRecord } from "@/components/dashboard/mock-data";
+import type { ApplicationRecord } from "@/types/application";
 
 type ApplicationActionsProps = {
   application: ApplicationRecord;

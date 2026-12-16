@@ -1,4 +1,4 @@
-import type { ApplicationStatus } from "./mock-data";
+import type { ApplicationStatus } from "@/types/application";
 
 const badgeStyles: Record<ApplicationStatus, string> = {
   "Saved / Interested": "bg-slate-100 text-slate-700",

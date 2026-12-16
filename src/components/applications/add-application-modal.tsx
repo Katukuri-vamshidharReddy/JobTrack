@@ -2,16 +2,20 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type {
+  ApplicationMutationResult,
+} from "@/app/(protected)/actions";
+import type { ApplicationFormData } from "@/lib/supabase/application-mappers";
+import type {
   ApplicationRecord,
   ApplicationStatus,
   JobType,
   PayPeriod,
   WorkArrangement,
-} from "@/components/dashboard/mock-data";
+} from "@/types/application";
 
 type AddApplicationModalProps = {
   onCancel: () => void;
-  onSave: (application: ApplicationRecord) => void;
+  onSave: (application: ApplicationFormData) => Promise<ApplicationMutationResult>;
   returnFocusRef: React.RefObject<HTMLButtonElement | null>;
   fallbackFocusRef: React.RefObject<HTMLHeadingElement | null>;
   initialApplication?: ApplicationRecord;
@@ -100,8 +104,11 @@ export function AddApplicationModal({
     initialApplication ? toFormValues(initialApplication) : initialForm,
   );
   const [errors, setErrors] = useState<FormErrors>({});
+  const [submissionError, setSubmissionError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
   const onCancelRef = useRef(onCancel);
+  const submittingRef = useRef(false);
 
   useEffect(() => {
     onCancelRef.current = onCancel;
@@ -118,7 +125,9 @@ export function AddApplicationModal({
     firstInput?.focus();
 
     function handleEscape(event: KeyboardEvent) {
-      if (event.key === "Escape") onCancelRef.current();
+      if (event.key === "Escape" && !submittingRef.current) {
+        onCancelRef.current();
+      }
 
       if (event.key !== "Tab") return;
 
@@ -172,6 +181,7 @@ export function AddApplicationModal({
 
   function updateField<K extends keyof typeof initialForm>(key: K, value: (typeof initialForm)[K]) {
     setForm((current) => ({ ...current, [key]: value }));
+    setSubmissionError("");
     if (key in errors) {
       setErrors((current) => ({ ...current, [key]: undefined }));
     }
@@ -195,8 +205,13 @@ export function AddApplicationModal({
       }
     }
 
-    if (form.salaryAmount && (!Number.isFinite(Number(form.salaryAmount)) || Number(form.salaryAmount) < 0)) {
-      nextErrors.salaryAmount = "Salary amount must be zero or a positive number.";
+    if (
+      form.salaryAmount &&
+      (!/^\d{1,12}(\.\d{1,2})?$/.test(form.salaryAmount.trim()) ||
+        !Number.isFinite(Number(form.salaryAmount)) ||
+        Number(form.salaryAmount) < 0)
+    ) {
+      nextErrors.salaryAmount = "Enter a non-negative amount with up to two decimal places.";
     }
 
     if (form.recruiterEmail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.recruiterEmail)) {
@@ -207,18 +222,12 @@ export function AddApplicationModal({
     return Object.keys(nextErrors).length === 0;
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submittingRef.current) return;
     if (!validate()) return;
 
-    const id =
-      initialApplication?.id ??
-      (typeof crypto !== "undefined" && "randomUUID" in crypto
-        ? crypto.randomUUID()
-        : `application-${Date.now()}-${Math.random().toString(36).slice(2)}`);
-
-    onSave({
-      id,
+    const application: ApplicationFormData = {
       company: form.company.trim(),
       jobTitle: form.jobTitle.trim(),
       jobType: form.jobType,
@@ -239,10 +248,23 @@ export function AddApplicationModal({
       followUpDate: form.followUpDate,
       lastContactDate: form.lastContactDate,
       interviewDate: form.interviewDate,
-    });
+    };
 
-    setForm(initialForm);
-    setErrors({});
+    submittingRef.current = true;
+    setIsSubmitting(true);
+    setSubmissionError("");
+    try {
+      const result = await onSave(application);
+      if (!result.success) {
+        setSubmissionError(result.message);
+        submittingRef.current = false;
+        setIsSubmitting(false);
+      }
+    } catch {
+      setSubmissionError("We couldn't save the application. Please try again.");
+      submittingRef.current = false;
+      setIsSubmitting(false);
+    }
   }
 
   const inputClass =
@@ -257,6 +279,7 @@ export function AddApplicationModal({
       aria-modal="true"
       aria-labelledby="add-application-title"
       tabIndex={-1}
+      aria-busy={isSubmitting}
     >
       <div className="flex max-h-[94vh] w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-xl sm:max-w-4xl sm:rounded-3xl">
         <div className="flex items-start justify-between border-b border-slate-200 px-5 py-4 sm:px-6">
@@ -273,8 +296,9 @@ export function AddApplicationModal({
           <button
             type="button"
             onClick={onCancel}
+            disabled={isSubmitting}
             aria-label="Close add application form"
-            className="flex size-11 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 hover:text-slate-950"
+            className="flex size-11 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <svg aria-hidden="true" className="size-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
               <path d="M6 6l12 12M18 6 6 18" strokeLinecap="round" />
@@ -284,17 +308,25 @@ export function AddApplicationModal({
 
         <form className="flex min-h-0 flex-1 flex-col" onSubmit={handleSubmit} noValidate>
           <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6">
-            <fieldset>
+            {submissionError && (
+              <p
+                className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+                role="alert"
+              >
+                {submissionError}
+              </p>
+            )}
+            <fieldset disabled={isSubmitting}>
               <legend className="text-sm font-semibold text-slate-950">Basic information</legend>
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 <div>
                   <label className={labelClass} htmlFor="company">Company name <span aria-hidden="true">*</span></label>
-                  <input id="company" value={form.company} onChange={(event) => updateField("company", event.target.value)} className={inputClass} aria-invalid={Boolean(errors.company)} aria-describedby={errors.company ? "company-error" : undefined} />
+                  <input id="company" required value={form.company} onChange={(event) => updateField("company", event.target.value)} className={inputClass} aria-invalid={Boolean(errors.company)} aria-describedby={errors.company ? "company-error" : undefined} />
                   <FieldError id="company-error" message={errors.company} />
                 </div>
                 <div>
                   <label className={labelClass} htmlFor="jobTitle">Job title <span aria-hidden="true">*</span></label>
-                  <input id="jobTitle" value={form.jobTitle} onChange={(event) => updateField("jobTitle", event.target.value)} className={inputClass} aria-invalid={Boolean(errors.jobTitle)} aria-describedby={errors.jobTitle ? "job-title-error" : undefined} />
+                  <input id="jobTitle" required value={form.jobTitle} onChange={(event) => updateField("jobTitle", event.target.value)} className={inputClass} aria-invalid={Boolean(errors.jobTitle)} aria-describedby={errors.jobTitle ? "job-title-error" : undefined} />
                   <FieldError id="job-title-error" message={errors.jobTitle} />
                 </div>
                 <div>
@@ -324,7 +356,10 @@ export function AddApplicationModal({
               </div>
             </fieldset>
 
-            <fieldset className="mt-7 border-t border-slate-100 pt-6">
+            <fieldset
+              className="mt-7 border-t border-slate-100 pt-6"
+              disabled={isSubmitting}
+            >
               <legend className="text-sm font-semibold text-slate-950">Application details</legend>
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 <div>
@@ -361,7 +396,10 @@ export function AddApplicationModal({
               </div>
             </fieldset>
 
-            <fieldset className="mt-7 border-t border-slate-100 pt-6">
+            <fieldset
+              className="mt-7 border-t border-slate-100 pt-6"
+              disabled={isSubmitting}
+            >
               <legend className="text-sm font-semibold text-slate-950">Contact and follow-up</legend>
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 <div>
@@ -402,11 +440,15 @@ export function AddApplicationModal({
           </div>
 
           <div className="flex flex-col-reverse gap-3 border-t border-slate-200 px-5 py-4 sm:flex-row sm:justify-end sm:px-6">
-            <button type="button" onClick={onCancel} className="min-h-11 rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+            <button type="button" onClick={onCancel} disabled={isSubmitting} className="min-h-11 rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50">
               Cancel
             </button>
-            <button type="submit" className="min-h-11 rounded-xl bg-indigo-600 px-4 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2">
-              {initialApplication ? "Save Changes" : "Save Application"}
+            <button type="submit" disabled={isSubmitting} className="min-h-11 rounded-xl bg-indigo-600 px-4 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60">
+              {isSubmitting
+                ? "Saving..."
+                : initialApplication
+                  ? "Save Changes"
+                  : "Save Application"}
             </button>
           </div>
         </form>

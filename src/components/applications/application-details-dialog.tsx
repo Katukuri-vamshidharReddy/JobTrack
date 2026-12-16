@@ -4,7 +4,7 @@ import { useEffect, useRef, type RefObject } from "react";
 import type {
   ApplicationRecord,
   ApplicationStatusEvent,
-} from "@/components/dashboard/mock-data";
+} from "@/types/application";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import { StatusHistoryTimeline } from "./status-history-timeline";
 
@@ -33,9 +33,24 @@ function Detail({ label, children }: { label: string; children: React.ReactNode 
   return (
     <div>
       <dt className="text-xs font-medium text-slate-500">{label}</dt>
-      <dd className="mt-1 text-sm text-slate-900">{children}</dd>
+      <dd className="mt-1 whitespace-pre-wrap break-words text-sm text-slate-900">
+        {children}
+      </dd>
     </div>
   );
+}
+
+function getSafeExternalUrl(value: string): string | null {
+  if (!value.trim()) return null;
+
+  try {
+    const url = new URL(value);
+    return url.protocol === "http:" || url.protocol === "https:"
+      ? url.toString()
+      : null;
+  } catch {
+    return null;
+  }
 }
 
 export function ApplicationDetailsDialog({
@@ -119,9 +134,12 @@ export function ApplicationDetailsDialog({
     application.recruiterName ||
       application.recruiterEmail ||
       application.followUpDate ||
+      application.lastContactDate ||
+      application.interviewDate ||
       application.nextAction ||
       application.notes,
   );
+  const safeJobUrl = getSafeExternalUrl(application.jobUrl);
   const salary = application.salaryAmount
     ? `${application.salaryAmount} ${application.salaryCurrency}${
         application.payPeriod ? ` / ${application.payPeriod}` : ""
@@ -195,6 +213,26 @@ export function ApplicationDetailsDialog({
                 {formatDate(application.dateApplied)}
               </Detail>
               <Detail label="Salary">{salary}</Detail>
+              <Detail label="Job URL">
+                {safeJobUrl ? (
+                  <a
+                    className="break-all font-medium text-indigo-700 underline underline-offset-2 hover:text-indigo-800"
+                    href={safeJobUrl}
+                    rel="noopener noreferrer"
+                    target="_blank"
+                  >
+                    {application.jobUrl}
+                  </a>
+                ) : (
+                  application.jobUrl
+                )}
+              </Detail>
+              <Detail label="CV version">{application.cvVersion}</Detail>
+              <div className="sm:col-span-2">
+                <Detail label="Job description">
+                  {application.jobDescription}
+                </Detail>
+              </div>
             </dl>
           </section>
 
@@ -215,6 +253,12 @@ export function ApplicationDetailsDialog({
                 </Detail>
                 <Detail label="Recruiter email">
                   {application.recruiterEmail}
+                </Detail>
+                <Detail label="Last contact date">
+                  {formatDate(application.lastContactDate)}
+                </Detail>
+                <Detail label="Interview date">
+                  {formatDate(application.interviewDate)}
                 </Detail>
                 <Detail label="Follow-up date">
                   {formatDate(application.followUpDate)}

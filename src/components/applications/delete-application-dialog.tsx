@@ -1,14 +1,15 @@
 "use client";
 
-import { useEffect, useRef, type RefObject } from "react";
-import type { ApplicationRecord } from "@/components/dashboard/mock-data";
+import { useEffect, useRef, useState, type RefObject } from "react";
+import type { DeleteApplicationResult } from "@/app/(protected)/actions";
+import type { ApplicationRecord } from "@/types/application";
 
 type DeleteApplicationDialogProps = {
   application: ApplicationRecord;
   returnFocusTarget: HTMLButtonElement | null;
   fallbackFocusRef: RefObject<HTMLHeadingElement | null>;
   onCancel: () => void;
-  onConfirm: () => void;
+  onConfirm: () => Promise<DeleteApplicationResult>;
 };
 
 export function DeleteApplicationDialog({
@@ -18,9 +19,12 @@ export function DeleteApplicationDialog({
   onCancel,
   onConfirm,
 }: DeleteApplicationDialogProps) {
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
   const dialogRef = useRef<HTMLDivElement>(null);
   const cancelButtonRef = useRef<HTMLButtonElement>(null);
   const onCancelRef = useRef(onCancel);
+  const deletingRef = useRef(false);
 
   useEffect(() => {
     onCancelRef.current = onCancel;
@@ -32,7 +36,7 @@ export function DeleteApplicationDialog({
 
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
-        onCancelRef.current();
+        if (!deletingRef.current) onCancelRef.current();
         return;
       }
 
@@ -79,6 +83,26 @@ export function DeleteApplicationDialog({
     };
   }, [fallbackFocusRef, returnFocusTarget]);
 
+  async function handleConfirm() {
+    if (deletingRef.current) return;
+
+    deletingRef.current = true;
+    setIsDeleting(true);
+    setErrorMessage("");
+    try {
+      const result = await onConfirm();
+      if (!result.success) {
+        setErrorMessage(result.message);
+        deletingRef.current = false;
+        setIsDeleting(false);
+      }
+    } catch {
+      setErrorMessage("We couldn't delete this application. Please try again.");
+      deletingRef.current = false;
+      setIsDeleting(false);
+    }
+  }
+
   return (
     <div
       ref={dialogRef}
@@ -88,6 +112,7 @@ export function DeleteApplicationDialog({
       aria-describedby="delete-application-description"
       tabIndex={-1}
       className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/40 p-4"
+      aria-busy={isDeleting}
     >
       <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl sm:p-6">
         <div className="flex size-11 items-center justify-center rounded-full bg-red-50 text-red-700">
@@ -120,21 +145,28 @@ export function DeleteApplicationDialog({
           <span className="font-semibold text-slate-900">{application.company}</span>? This action
           cannot be undone.
         </p>
+        {errorMessage && (
+          <p className="mt-3 text-sm text-red-700" role="alert">
+            {errorMessage}
+          </p>
+        )}
         <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
           <button
             ref={cancelButtonRef}
             type="button"
             onClick={onCancel}
-            className="min-h-11 rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2"
+            disabled={isDeleting}
+            className="min-h-11 rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
           >
             Cancel
           </button>
           <button
             type="button"
-            onClick={onConfirm}
-            className="min-h-11 rounded-xl bg-red-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2"
+            onClick={handleConfirm}
+            disabled={isDeleting}
+            className="min-h-11 rounded-xl bg-red-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60"
           >
-            Delete
+            {isDeleting ? "Deleting..." : "Delete"}
           </button>
         </div>
       </div>

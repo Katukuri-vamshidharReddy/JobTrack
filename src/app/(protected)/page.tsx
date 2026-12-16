@@ -1,12 +1,16 @@
+import type { Metadata } from "next";
 import { connection } from "next/server";
-import { KpiCard } from "@/components/dashboard/kpi-card";
+import Link from "next/link";
+import { ApplicationKpiCards } from "@/components/dashboard/kpi-card";
 import { RecentApplications } from "@/components/dashboard/recent-applications";
 import { Sidebar } from "@/components/dashboard/sidebar";
 import { UpcomingFollowups } from "@/components/dashboard/upcoming-followups";
-import {
-  kpis,
-  recentApplications,
-} from "@/components/dashboard/mock-data";
+
+export const metadata: Metadata = {
+  title: "Dashboard",
+  description:
+    "Review your job application status, recent applications, and upcoming follow-ups.",
+};
 
 export default async function Home() {
   await connection();
@@ -36,8 +40,8 @@ export default async function Home() {
               </p>
             </div>
 
-            <button
-              type="button"
+            <Link
+              href="/applications"
               className="inline-flex min-h-11 items-center justify-center rounded-xl bg-indigo-600 px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2"
             >
               <svg
@@ -51,17 +55,13 @@ export default async function Home() {
                 <path d="M12 5v14M5 12h14" strokeLinecap="round" />
               </svg>
               Add Application
-            </button>
+            </Link>
           </header>
 
-          <section aria-label="Application statistics" className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
-            {kpis.map((kpi) => (
-              <KpiCard key={kpi.label} {...kpi} />
-            ))}
-          </section>
+          <ApplicationKpiCards />
 
           <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
-            <RecentApplications applications={recentApplications} />
+            <RecentApplications />
             <UpcomingFollowups />
           </div>
         </div>

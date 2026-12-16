@@ -7,7 +7,10 @@ import {
   type Dispatch,
   type ReactNode,
 } from "react";
-import { applicationRecords } from "@/components/dashboard/mock-data";
+import type {
+  ApplicationRecord,
+  ApplicationStatusEvent,
+} from "@/types/application";
 import {
   applicationsReducer,
   type ApplicationsAction,
@@ -23,15 +26,21 @@ const ApplicationsContext = createContext<ApplicationsContextValue | null>(
   null,
 );
 
-export function ApplicationsProvider({ children }: { children: ReactNode }) {
-  const [state, dispatch] = useReducer(
-    applicationsReducer,
-    applicationRecords,
-    (applications): ApplicationsState => ({
-      applications,
-      statusEvents: [],
-    }),
-  );
+type ApplicationsProviderProps = {
+  children: ReactNode;
+  initialApplications: ApplicationRecord[];
+  initialStatusEvents: ApplicationStatusEvent[];
+};
+
+export function ApplicationsProvider({
+  children,
+  initialApplications,
+  initialStatusEvents,
+}: ApplicationsProviderProps) {
+  const [state, dispatch] = useReducer(applicationsReducer, {
+    applications: initialApplications,
+    statusEvents: initialStatusEvents,
+  });
 
   return (
     <ApplicationsContext.Provider value={{ state, dispatch }}>

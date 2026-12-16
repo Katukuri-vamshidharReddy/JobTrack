@@ -2,14 +2,22 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useActionState } from "react";
+import {
+  signOutAction,
+  type SignOutActionState,
+} from "@/app/(protected)/actions";
 
 const navigation = [
   { label: "Dashboard", href: "/", icon: "grid" },
   { label: "Applications", href: "/applications", icon: "briefcase" },
-  { label: "Settings", href: "#", icon: "settings" },
 ] as const;
 
-function NavIcon({ name }: { name: (typeof navigation)[number]["icon"] }) {
+type IconName = (typeof navigation)[number]["icon"] | "signOut";
+
+const initialSignOutState: SignOutActionState = {};
+
+function NavIcon({ name }: { name: IconName }) {
   if (name === "grid") {
     return (
       <svg aria-hidden="true" className="size-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8">
@@ -30,16 +38,24 @@ function NavIcon({ name }: { name: (typeof navigation)[number]["icon"] }) {
     );
   }
 
-  return (
-    <svg aria-hidden="true" className="size-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8">
-      <circle cx="12" cy="12" r="3" />
-      <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.42 1.42-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.03 1.56V20h-2v-.48A1.7 1.7 0 0 0 12.36 18a1.7 1.7 0 0 0-1.88.34l-.06.06-1.42-1.42.06-.06A1.7 1.7 0 0 0 9.4 15a1.7 1.7 0 0 0-1.56-1.03H7.36v-2h.48A1.7 1.7 0 0 0 9.4 10.9a1.7 1.7 0 0 0-.34-1.88l-.06-.06 1.42-1.42.06.06A1.7 1.7 0 0 0 12.36 8a1.7 1.7 0 0 0 1.03-1.56V6h2v.48A1.7 1.7 0 0 0 16.44 8a1.7 1.7 0 0 0 1.88-.34l.06-.06 1.42 1.42-.06.06A1.7 1.7 0 0 0 19.4 10.9a1.7 1.7 0 0 0 1.56 1.03H21v2h-.48A1.7 1.7 0 0 0 19.4 15Z" />
-    </svg>
-  );
+  if (name === "signOut") {
+    return (
+      <svg aria-hidden="true" className="size-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8">
+        <path d="M10 17l5-5-5-5M15 12H3" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    );
+  }
+
+  return null;
 }
 
 export function Sidebar() {
   const pathname = usePathname();
+  const [signOutState, formAction, isPending] = useActionState(
+    signOutAction,
+    initialSignOutState,
+  );
 
   return (
     <aside className="border-b border-slate-200 bg-white lg:min-h-screen lg:w-60 lg:border-r lg:border-b-0 xl:w-64">
@@ -58,13 +74,17 @@ export function Sidebar() {
             <li className="shrink-0" key={item.label}>
               <Link
                 aria-current={
-                  item.href !== "#" && (item.href === "/" ? pathname === "/" : pathname.startsWith(item.href))
+                  (item.href === "/"
+                    ? pathname === "/"
+                    : pathname.startsWith(item.href))
                     ? "page"
                     : undefined
                 }
                 href={item.href}
                 className={
-                  item.href !== "#" && (item.href === "/" ? pathname === "/" : pathname.startsWith(item.href))
+                  (item.href === "/"
+                    ? pathname === "/"
+                    : pathname.startsWith(item.href))
                     ? "flex min-h-11 items-center gap-3 rounded-xl bg-indigo-50 px-3 text-sm font-semibold text-indigo-700 lg:px-4"
                     : "flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-950 lg:px-4"
                 }
@@ -76,6 +96,30 @@ export function Sidebar() {
           ))}
         </ul>
       </nav>
+
+      <form
+        action={formAction}
+        aria-busy={isPending}
+        className="border-t border-slate-100 px-3 py-3 lg:mx-4 lg:px-0"
+      >
+        <button
+          className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 lg:px-4"
+          disabled={isPending}
+          type="submit"
+        >
+          <NavIcon name="signOut" />
+          <span>{isPending ? "Signing out..." : "Sign out"}</span>
+        </button>
+        {signOutState.error && (
+          <p
+            aria-live="polite"
+            className="px-3 pt-2 text-sm text-red-700 lg:px-4"
+            role="alert"
+          >
+            {signOutState.error}
+          </p>
+        )}
+      </form>
     </aside>
   );
 }

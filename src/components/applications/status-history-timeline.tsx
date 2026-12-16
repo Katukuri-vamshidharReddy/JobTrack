@@ -1,4 +1,4 @@
-import type { ApplicationStatusEvent } from "@/components/dashboard/mock-data";
+import type { ApplicationStatusEvent } from "@/types/application";
 
 type StatusHistoryTimelineProps = {
   events: ApplicationStatusEvent[];
